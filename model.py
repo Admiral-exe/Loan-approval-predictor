@@ -32,6 +32,10 @@ df["TotalIncome"] = df["ApplicantIncome"] + df["CoapplicantIncome"]
 df["LoanAmountLog"] = np.log1p(df["LoanAmount"])
 df["TotalIncomeLog"] = np.log1p(df["TotalIncome"])
 
+# Add EMI and EMI-to-Income Ratio features
+df["EMI"] = (df["LoanAmount"] * 1000) / df["Loan_Amount_Term"]
+df["EMI_to_Income_Ratio"] = df["EMI"] / df["TotalIncome"]
+
 # ── Encode Categorical Columns ────────────────────
 le = LabelEncoder()
 categorical_cols = ["Gender", "Married", "Dependents", "Education", "Self_Employed", "Property_Area"]
@@ -43,7 +47,7 @@ feature_cols = [
     "Gender", "Married", "Dependents", "Education", "Self_Employed",
     "ApplicantIncome", "CoapplicantIncome", "LoanAmount",
     "Loan_Amount_Term", "Credit_History", "Property_Area",
-    "TotalIncomeLog", "LoanAmountLog"
+    "TotalIncomeLog", "LoanAmountLog", "EMI", "EMI_to_Income_Ratio"
 ]
 
 X = df[feature_cols]

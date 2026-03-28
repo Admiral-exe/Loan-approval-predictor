@@ -28,21 +28,33 @@ loan_approval ML/
 pip install -r requirements.txt
 ```
 
-### 2. Train the model
+### 2. Train the Machine Learning Model
 
 ```bash
 python model.py
 ```
 
-This generates `model.pkl`.
+This parses the `loan_data.csv`, runs our Feature Engineering (EMI/DTI math), and generates the trained Random Forest model (`model.pkl`).
 
-### 3. Run the app
+### 3. Run the Web App
 
 ```bash
 streamlit run app.py
 ```
 
-Open [http://localhost:8501](http://localhost:8501) in your browser.
+This launches the frontend interface in your browser. (The app will automatically calculate user inputs and apply strict business guardrails over the AI predictions!)
+
+### 4. (Optional) Generate Report Graphics
+
+If you need high-resolution charts for a project report:
+
+```bash
+python generate_plots.py
+```
+
+This will automatically create a `report_graphs` folder containing `.png` charts comparing Applicant Income to Loan Amounts.
+
+---
 
 ## 🧠 Model Details
 
@@ -51,9 +63,9 @@ Open [http://localhost:8501](http://localhost:8501) in your browser.
 | Decision Tree | `max_depth=6` |
 | Random Forest | `100 estimators, max_depth=6` |
 
-**Key features used:** Credit History, Total Income, Loan Amount, Property Area, and more.
+**Key features used:** Credit History, Engineered EMI-to-Income Ratio, Total Income, Loan Amount, Property Area, and more.
 
-## 📦 Requirements
+## 📦 System Requirements
 
 - Python 3.8+
-- pandas, numpy, scikit-learn, streamlit
+- pandas, numpy, scikit-learn, streamlit, matplotlib, seaborn

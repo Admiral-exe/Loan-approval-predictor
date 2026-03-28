@@ -112,6 +112,9 @@ def load_model():
     df["LoanAmountLog"]   = np.log1p(df["LoanAmount"])
     df["TotalIncomeLog"]  = np.log1p(df["TotalIncome"])
 
+    df["EMI"] = (df["LoanAmount"] * 1000) / df["Loan_Amount_Term"]
+    df["EMI_to_Income_Ratio"] = df["EMI"] / df["TotalIncome"]
+
     le = LabelEncoder()
     for col in ["Gender", "Married", "Dependents", "Education", "Self_Employed", "Property_Area"]:
         df[col] = le.fit_transform(df[col].astype(str))
@@ -120,7 +123,7 @@ def load_model():
         "Gender", "Married", "Dependents", "Education", "Self_Employed",
         "ApplicantIncome", "CoapplicantIncome", "LoanAmount",
         "Loan_Amount_Term", "Credit_History", "Property_Area",
-        "TotalIncomeLog", "LoanAmountLog"
+        "TotalIncomeLog", "LoanAmountLog", "EMI", "EMI_to_Income_Ratio"
     ]
     X = df[feature_cols]
     y = df["Loan_Status"] if "Loan_Status" in df.columns else df["Credit_History"].astype(int)
@@ -185,29 +188,42 @@ if st.button("🔍 Check Loan Eligibility"):
     total_income_log  = np.log1p(total_income)
     loan_amount_log   = np.log1p(loan_amount)
 
+    emi = (loan_amount * 1000) / loan_term
+    # Prevent division by zero if total_income is 0
+    emi_to_income_ratio = emi / total_income if total_income > 0 else emi
+
     features = np.array([[
         gender_enc, married_enc, dependents_enc, education_enc,
         self_employed_enc, applicant_income, coapplicant_income,
         loan_amount, loan_term, credit_enc, property_enc,
-        total_income_log, loan_amount_log
+        total_income_log, loan_amount_log, emi, emi_to_income_ratio
     ]])
 
     prediction  = int(model.predict(features)[0])
     probability = model.predict_proba(features)[0]
     confidence  = round(float(max(probability)) * 100, 2)
 
+    # ── Business Logic Guardrail ──────────────────────
+    reasoning = ""
+    # If the monthly payment is more than 50% of their total monthly income:
+    if emi_to_income_ratio > 0.5:
+        prediction = 0  # Force Reject
+        reasoning = "<br><span style='color:#ff5a5a; font-size:0.9rem;'>Reason: Monthly EMI exceeds 50% of Total Income (Debt-to-Income Ratio too high).</span>"
+        # Adjust confidence simply for UI coherence
+        confidence = 100.0
+
     if prediction == 1:
         st.markdown(f"""
         <div class="result-approved">
             ✅ Loan <b>APPROVED</b><br>
-            <span style="font-size:0.95rem; font-weight:400;">Confidence: {confidence}%</span>
+            <span style="font-size:0.95rem; font-weight:400;">Confidence: {confidence}%</span>{reasoning}
         </div>
         """, unsafe_allow_html=True)
     else:
         st.markdown(f"""
         <div class="result-rejected">
             ❌ Loan <b>REJECTED</b><br>
-            <span style="font-size:0.95rem; font-weight:400;">Confidence: {confidence}%</span>
+            <span style="font-size:0.95rem; font-weight:400;">Confidence: {confidence}%</span>{reasoning}
         </div>
         """, unsafe_allow_html=True)
 
